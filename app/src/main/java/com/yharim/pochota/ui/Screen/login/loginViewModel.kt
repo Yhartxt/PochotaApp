@@ -27,7 +27,7 @@ class LoginViewModel @Inject constructor(
         uiState = uiState.copy(contraseña = nuevaContrasena, mensajeError = null)
     }
 
-    fun iniciarSesion(onExito: () -> Unit) {
+    fun iniciarSesion(onExito: () -> Unit = {}) {
         if (uiState.correo.isBlank() || uiState.contraseña.isBlank()) {
             uiState = uiState.copy(mensajeError = "Escribe tu correo y contraseña.")
             return
@@ -40,7 +40,7 @@ class LoginViewModel @Inject constructor(
                 contrasena = uiState.contraseña
             )) {
                 is ApiResult.Success -> {
-                    uiState = uiState.copy(estaCargando = false)
+                    uiState = uiState.copy(estaCargando = false, sesionIniciada = true)
                     onExito()
                 }
                 is ApiResult.Error -> {

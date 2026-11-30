@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 @Composable
 fun registroSreen(
     uiState: registroUiState,
+    onNombreChange: (String) -> Unit,
     onUsuarioChange: (String) -> Unit,
     onCorreoChange: (String) -> Unit,
     onContrasenaChange: (String) -> Unit,
@@ -62,7 +63,24 @@ fun registroSreen(
                 color = Color(0xFF216E4E)
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(text = "Nombre completo")
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = uiState.nombre,
+                onValueChange = onNombreChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(text = "Tu nombre completo")
+                },
+                singleLine = true,
+                enabled = !uiState.estaCargando
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(text = "Usuario")
 
@@ -75,10 +93,11 @@ fun registroSreen(
                 placeholder = {
                     Text(text = "Tu nombre de usuario")
                 },
-                singleLine = true
+                singleLine = true,
+                enabled = !uiState.estaCargando
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(text = "Correo electrónico")
 
@@ -94,9 +113,10 @@ fun registroSreen(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email
                 ),
-                singleLine = true
+                singleLine = true,
+                enabled = !uiState.estaCargando
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(text = "Contraseña")
 
@@ -113,10 +133,11 @@ fun registroSreen(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password
                 ),
-                singleLine = true
+                singleLine = true,
+                enabled = !uiState.estaCargando
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(text = "Confirmar contraseña")
 
@@ -133,9 +154,20 @@ fun registroSreen(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password
                 ),
-                singleLine = true
+                singleLine = true,
+                enabled = !uiState.estaCargando
             )
-            Spacer(modifier = Modifier.height(32.dp))
+
+            if (!uiState.mensajeError.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = uiState.mensajeError,
+                    color = Color.Red,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = onCrearCuentaClick,
@@ -165,6 +197,7 @@ fun RegistroScreenPreview() {
     PochotaTheme(darkTheme = false) {
         registroSreen (
             uiState = registroUiState(),
+            onNombreChange = {},
             onUsuarioChange = {},
             onCorreoChange = {},
             onContrasenaChange = {},

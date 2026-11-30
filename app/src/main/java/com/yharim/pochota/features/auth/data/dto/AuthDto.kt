@@ -14,3 +14,17 @@ data class LoginDataDto(
     @SerializedName("nombre_usuario") val nombreUsuario: String?,
     @SerializedName("rol") val rol: String?
 )
+data class RegistroRequestDto(
+    @SerializedName("nombre") val nombre: String,
+    @SerializedName("correo") val correo: String,
+    @SerializedName("contrasena") val contrasena: String,
+    @SerializedName("nombre_usuario") val nombreUsuario: String
+)
+
+data class RegistroDataDto(
+    @SerializedName("usuario_id") val usuarioId: Int?,
+    @SerializedName("nombre") val nombre: String?,
+    @SerializedName("correo") val correo: String?,
+    @SerializedName("nombre_usuario") val nombreUsuario: String?,
+    @SerializedName("rol") val rol: String?
+)

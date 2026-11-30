@@ -1,6 +1,8 @@
 package com.yharim.pochota.ui.navigation
 
+import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,27 +33,34 @@ fun AuthNavigation(
         onBackCompleted = { mostrarRegistro = false }
     )
 
+    LaunchedEffect(loginViewModel.uiState.sesionIniciada) {
+        if (loginViewModel.uiState.sesionIniciada) {
+            Log.d("Auth", "Sesión iniciada (login)")   // Paso 6: navegar a Inicio
+        }
+    }
+
+    LaunchedEffect(registroViewModel.uiState.registroExitoso) {
+        if (registroViewModel.uiState.registroExitoso) {
+            Log.d("Auth", "Cuenta creada y sesión iniciada (registro)")   // Paso 6: navegar a Inicio
+        }
+    }
+
     if (mostrarRegistro) {
         registroSreen(
             uiState = registroViewModel.uiState,
-            onUsuarioChange = registroViewModel::actualizarCorreo,
+            onNombreChange = registroViewModel::actualizarNombre,
+            onUsuarioChange = registroViewModel::actualizarUsuario,
             onCorreoChange = registroViewModel::actualizarCorreo,
             onContrasenaChange = registroViewModel::actualizarContrasena,
             onConfirmacionChange = registroViewModel::actualizarConfirmacion,
-            onCrearCuentaClick = {
-                // Pendiente: conectar la operación de registro.
-            }
+            onCrearCuentaClick = registroViewModel::registrar
         )
     } else {
         LoginScreen(
             uiState = loginViewModel.uiState,
             onCorreoChange = loginViewModel::actualizarCorreo,
             onContraseñaChange = loginViewModel::actualizarContrasena,
-            onIniciarSesionClick = {
-                loginViewModel.iniciarSesion {
-                    // TODO: Navegar a inicio cuando el login sea exitoso
-                }
-            },
+            onIniciarSesionClick = loginViewModel::iniciarSesion,
             onAbrirRegistro = { mostrarRegistro = true }
         )
     }
