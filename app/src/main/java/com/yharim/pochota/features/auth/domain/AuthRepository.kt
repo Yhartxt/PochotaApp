@@ -1,5 +1,7 @@
 package com.yharim.pochota.features.auth.domain
 
+import com.yharim.pochota.core.network.ApiResult
+
 interface AuthRepository {
-    // Interfaz del repositorio de autenticación
+    suspend fun iniciarSesion(correo: String, contrasena: String): ApiResult<Usuario>
 }

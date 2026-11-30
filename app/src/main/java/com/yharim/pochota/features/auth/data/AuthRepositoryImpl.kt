@@ -1,5 +1,43 @@
 package com.yharim.pochota.features.auth.data
 
-class AuthRepositoryImpl {
-    // Implementación de AuthRepository
+import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.core.network.safeApiCall
+import com.yharim.pochota.core.storage.TokenStore
+import com.yharim.pochota.features.auth.data.dto.LoginRequestDto
+import com.yharim.pochota.features.auth.data.mapper.toDomain
+import com.yharim.pochota.features.auth.domain.AuthRepository
+import com.yharim.pochota.features.auth.domain.Usuario
+import javax.inject.Inject
+
+class AuthRepositoryImpl @Inject constructor(
+    private val api: AuthApi,
+    private val tokenStore: TokenStore
+) : AuthRepository {
+
+    override suspend fun iniciarSesion(
+        correo: String,
+        contrasena: String
+    ): ApiResult<Usuario> {
+        val resultado = safeApiCall { api.login(LoginRequestDto(correo, contrasena)) }
+
+        return when (resultado) {
+            is ApiResult.Success -> {
+                val datos = resultado.data.data
+                val token = datos?.token
+                val usuarioId = datos?.usuarioId
+                when {
+                    datos == null || token.isNullOrBlank() ->
+                        ApiResult.Error("Respuesta inválida del servidor.")
+                    usuarioId == null ->
+                        ApiResult.Error("Esta cuenta no tiene perfil de la app móvil.")
+                    else -> {
+                        tokenStore.guardarSesion(token, usuarioId)
+                        ApiResult.Success(datos.toDomain(usuarioId))
+                    }
+                }
+            }
+            is ApiResult.Error -> resultado
+            is ApiResult.Loading -> ApiResult.Loading
+        }
+    }
 }

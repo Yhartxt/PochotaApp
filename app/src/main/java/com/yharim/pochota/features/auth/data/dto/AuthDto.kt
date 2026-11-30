@@ -1,5 +1,16 @@
 package com.yharim.pochota.features.auth.data.dto
 
-data class LoginRequest(val correo: String, val contrasena: String)
-data class RegistroRequest(val usuario: String, val correo: String, val contrasena: String)
-data class AuthResponse(val token: String, val mensaje: String)
+import com.google.gson.annotations.SerializedName
+
+data class LoginRequestDto(
+    @SerializedName("correo") val correo: String,
+    @SerializedName("contrasena") val contrasena: String
+)
+
+data class LoginDataDto(
+    @SerializedName("token") val token: String?,
+    @SerializedName("usuario_id") val usuarioId: Int?,
+    @SerializedName("nombre") val nombre: String?,
+    @SerializedName("nombre_usuario") val nombreUsuario: String?,
+    @SerializedName("rol") val rol: String?
+)

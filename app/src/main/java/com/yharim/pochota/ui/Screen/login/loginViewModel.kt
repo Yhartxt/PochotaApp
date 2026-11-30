@@ -4,17 +4,52 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.features.auth.domain.AuthRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class LoginViewModel : ViewModel() {
+@HiltViewModel
+class LoginViewModel @Inject constructor(
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
     var uiState by mutableStateOf(LoginUiState())
         private set
 
-    fun actualizarUsuario(nuevoUsuario: String) {
-        uiState = uiState.copy(usuario = nuevoUsuario)
+    fun actualizarCorreo(nuevoCorreo: String) {
+        uiState = uiState.copy(correo = nuevoCorreo, mensajeError = null)
     }
 
     fun actualizarContrasena(nuevaContrasena: String) {
-        uiState = uiState.copy(contraseña = nuevaContrasena)
+        uiState = uiState.copy(contraseña = nuevaContrasena, mensajeError = null)
+    }
+
+    fun iniciarSesion(onExito: () -> Unit) {
+        if (uiState.correo.isBlank() || uiState.contraseña.isBlank()) {
+            uiState = uiState.copy(mensajeError = "Escribe tu correo y contraseña.")
+            return
+        }
+
+        viewModelScope.launch {
+            uiState = uiState.copy(estaCargando = true, mensajeError = null)
+            when (val resultado = authRepository.iniciarSesion(
+                correo = uiState.correo.trim(),
+                contrasena = uiState.contraseña
+            )) {
+                is ApiResult.Success -> {
+                    uiState = uiState.copy(estaCargando = false)
+                    onExito()
+                }
+                is ApiResult.Error -> {
+                    uiState = uiState.copy(estaCargando = false, mensajeError = resultado.message)
+                }
+                is ApiResult.Loading -> {
+                    // Mantener cargando
+                }
+            }
+        }
     }
 }

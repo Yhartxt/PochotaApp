@@ -2,6 +2,7 @@ package com.yharim.pochota.di
 
 import com.yharim.pochota.core.network.ApiConstants
 import com.yharim.pochota.core.network.AuthInterceptor
+import com.yharim.pochota.features.auth.data.AuthApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -41,4 +42,9 @@ object NetworkModule {
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
+
+    @Provides
+    @Singleton
+    fun provideAuthApi(retrofit: Retrofit): AuthApi =
+        retrofit.create(AuthApi::class.java)
 }

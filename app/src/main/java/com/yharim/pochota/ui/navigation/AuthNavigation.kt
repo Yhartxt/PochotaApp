@@ -34,7 +34,7 @@ fun AuthNavigation(
     if (mostrarRegistro) {
         registroSreen(
             uiState = registroViewModel.uiState,
-            onUsuarioChange = registroViewModel::actualizarUsuario,
+            onUsuarioChange = registroViewModel::actualizarCorreo,
             onCorreoChange = registroViewModel::actualizarCorreo,
             onContrasenaChange = registroViewModel::actualizarContrasena,
             onConfirmacionChange = registroViewModel::actualizarConfirmacion,
@@ -45,8 +45,13 @@ fun AuthNavigation(
     } else {
         LoginScreen(
             uiState = loginViewModel.uiState,
-            onUsuarioChange = loginViewModel::actualizarUsuario,
+            onCorreoChange = loginViewModel::actualizarCorreo,
             onContraseñaChange = loginViewModel::actualizarContrasena,
+            onIniciarSesionClick = {
+                loginViewModel.iniciarSesion {
+                    // TODO: Navegar a inicio cuando el login sea exitoso
+                }
+            },
             onAbrirRegistro = { mostrarRegistro = true }
         )
     }

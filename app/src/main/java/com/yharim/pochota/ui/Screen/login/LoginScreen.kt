@@ -1,9 +1,7 @@
 package com.yharim.pochota.ui.Screen.login
 
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,17 +15,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yharim.pochota.ui.theme.PochotaTheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -37,14 +29,15 @@ import androidx.compose.ui.res.painterResource
 import com.yharim.pochota.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+
 @Composable
 fun LoginScreen(
     uiState: LoginUiState,
-    onUsuarioChange: (String) -> Unit,
+    onCorreoChange: (String) -> Unit,
     onContraseñaChange: (String) -> Unit,
+    onIniciarSesionClick: () -> Unit,
     onAbrirRegistro: () -> Unit
 ){
     Box(
@@ -78,18 +71,19 @@ fun LoginScreen(
                 )
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Text(text = "Usuario")
+                Text(text = "Correo o Usuario")
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 OutlinedTextField(
-                    value = uiState.usuario,
-                    onValueChange = onUsuarioChange,
+                    value = uiState.correo,
+                    onValueChange = onCorreoChange,
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text(text = "Tu Usuario")
+                        Text(text = "Tu correo")
                     },
-                    singleLine = true
+                    singleLine = true,
+                    enabled = !uiState.estaCargando
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -109,15 +103,24 @@ fun LoginScreen(
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password
                     ),
-                    singleLine = true
+                    singleLine = true,
+                    enabled = !uiState.estaCargando
                 )
+
+                if (!uiState.mensajeError.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = uiState.mensajeError,
+                        color = Color.Red,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Button(
-                    onClick = {
-
-                    },
+                    onClick = onIniciarSesionClick,
+                    enabled = !uiState.estaCargando,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF184D3B),
@@ -126,7 +129,7 @@ fun LoginScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "Iniciar sesion",
+                        text = if (uiState.estaCargando) "Iniciando sesión..." else "Iniciar sesión",
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
@@ -134,6 +137,7 @@ fun LoginScreen(
 
                 TextButton(
                     onClick = onAbrirRegistro,
+                    enabled = !uiState.estaCargando,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
                     Text(
@@ -151,8 +155,9 @@ fun LoginScreenPreview() {
     PochotaTheme(darkTheme = false) {
         LoginScreen(
             uiState = LoginUiState(),
-            onUsuarioChange = {},
+            onCorreoChange = {},
             onContraseñaChange = {},
+            onIniciarSesionClick = {},
             onAbrirRegistro = {}
         )
     }
