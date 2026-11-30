@@ -1,6 +1,5 @@
 package com.yharim.pochota.ui.navigation
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +18,8 @@ import com.yharim.pochota.ui.Screen.registro.registroSreen
 @Composable
 fun AuthNavigation(
     loginViewModel: LoginViewModel,
-    registroViewModel: RegistroViewModel
+    registroViewModel: RegistroViewModel,
+    onSesionIniciada: () -> Unit = {}
 ) {
     var mostrarRegistro by rememberSaveable { mutableStateOf(false) }
 
@@ -35,13 +35,13 @@ fun AuthNavigation(
 
     LaunchedEffect(loginViewModel.uiState.sesionIniciada) {
         if (loginViewModel.uiState.sesionIniciada) {
-            Log.d("Auth", "Sesión iniciada (login)")   // Paso 6: navegar a Inicio
+            onSesionIniciada()
         }
     }
 
     LaunchedEffect(registroViewModel.uiState.registroExitoso) {
         if (registroViewModel.uiState.registroExitoso) {
-            Log.d("Auth", "Cuenta creada y sesión iniciada (registro)")   // Paso 6: navegar a Inicio
+            onSesionIniciada()
         }
     }
 

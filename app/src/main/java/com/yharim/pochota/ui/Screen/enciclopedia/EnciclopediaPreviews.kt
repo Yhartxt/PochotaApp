@@ -15,9 +15,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.yharim.pochota.R
 import com.yharim.pochota.ui.theme.PochotaTheme
 
-// ÚNICA PLANTA DE EJEMPLO. Datos visuales tomados de la captura del usuario.
-// IDs negativos ficticios: no corresponden a registros de la API ni deben enviarse.
-// El ViewModel de producción NO carga este ejemplo.
 private val categoriasEjemplo = listOf(
     CategoriaEnciclopediaUiState(id = -1, nombre = "Tropical"),
     CategoriaEnciclopediaUiState(id = -2, nombre = "Ornamental")
@@ -77,9 +74,6 @@ private fun VistaPreviaEnciclopedia(inicial: EnciclopediaUiState) {
         )
     }
 
-    // Simulación EXCLUSIVA de la vista previa para probar filtros y corazón sin red.
-    // TODO(API): en producción la API filtra el catálogo y confirma los favoritos.
-    // No copiar esta simulación al ViewModel ni al Repository.
     val plantasVisibles = estado.plantas.filter { planta ->
         val texto = estado.busqueda.trim()
         val coincideNombre = planta.nombreComun.contains(texto, ignoreCase = true) ||
@@ -90,7 +84,6 @@ private fun VistaPreviaEnciclopedia(inicial: EnciclopediaUiState) {
     }
 
     PochotaTheme(darkTheme = false) {
-        // Recorrido interactivo SOLO de prueba. Se conserva el scroll del catálogo.
         val seleccionada = estado.plantas.firstOrNull { it.id == plantaSeleccionadaId }
         if (seleccionada != null) {
             DetallePlantaScreen(
@@ -118,6 +111,7 @@ private fun VistaPreviaEnciclopedia(inicial: EnciclopediaUiState) {
                     onCategoriaChange = { estado = estado.copy(categoriaSeleccionadaId = it) },
                     onPlantaClick = { plantaSeleccionadaId = it },
                     onFavoritoClick = cambiarFavorito,
+                    onCargarMas = {},
                     onNotificacionesClick = {},
                     onPerfilClick = {},
                     onInicioClick = {},

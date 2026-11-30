@@ -30,7 +30,8 @@ data class PlantaEnciclopediaUiState(
     val descripcion: String? = null,
     val esFavorita: Boolean = false,
     val imagenDecodificada: ImageBitmap? = null,
-    @param:DrawableRes val imagenLocal: Int? = null
+    @param:DrawableRes val imagenLocal: Int? = null,
+    val imagenUrl: String? = null
 )
 
 // TODO(API): mapear data[] de GET /api/v1/plantas a estas tarjetas; no fijar su cantidad.

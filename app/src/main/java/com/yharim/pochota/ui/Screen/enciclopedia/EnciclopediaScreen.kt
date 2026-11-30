@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +31,6 @@ import kotlinx.coroutines.launch
 
 /**
  * HU-04, HU-05 y HU-06: listado, controles de búsqueda/categorías y acceso a favoritos.
- * TODO(API): el contenedor entregará EnciclopediaViewModel.uiState y sus eventos.
- * No se solicitan datos ni se crean tarjetas de ejemplo dentro de esta pantalla.
  */
 @Composable
 fun EnciclopediaScreen(
@@ -37,6 +39,7 @@ fun EnciclopediaScreen(
     onCategoriaChange: (Int?) -> Unit,
     onPlantaClick: (Int) -> Unit,
     onFavoritoClick: (Int) -> Unit,
+    onCargarMas: () -> Unit = {},
     onNotificacionesClick: () -> Unit,
     onPerfilClick: () -> Unit,
     onInicioClick: () -> Unit,
@@ -46,6 +49,18 @@ fun EnciclopediaScreen(
 ) {
     val lista = rememberLazyListState()
     val scope = rememberCoroutineScope()
+
+    val cercaDelFinal by remember {
+        derivedStateOf {
+            val info = lista.layoutInfo
+            val ultimo = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            info.totalItemsCount > 0 && ultimo >= info.totalItemsCount - 3
+        }
+    }
+
+    LaunchedEffect(cercaDelFinal, uiState.plantas.size) {
+        if (cercaDelFinal) onCargarMas()
+    }
 
     PochotaScaffold(
         destinoActual = DestinoPrincipal.ENCICLOPEDIA,
@@ -114,7 +129,6 @@ fun EnciclopediaScreen(
                     }
                 }
 
-                // Una tarjeta por planta del estado. El tamaño de la lista no está fijado.
                 items(
                     items = uiState.plantas,
                     key = { planta -> planta.id },
@@ -139,7 +153,6 @@ fun EnciclopediaScreen(
                 }
             }
 
-            // Espacio reservado en contentPadding: los filtros no ocultan la última tarjeta.
             EnciclopediaFiltros(
                 uiState = uiState,
                 onBusquedaChange = onBusquedaChange,

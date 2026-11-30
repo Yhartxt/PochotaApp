@@ -29,9 +29,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.yharim.pochota.R
+import com.yharim.pochota.ui.theme.PochotaTheme
 
 @Composable
 fun PlantaEnciclopediaCard(
@@ -71,9 +74,6 @@ fun PlantaEnciclopediaCard(
                         lineHeight = 20.sp
                     )
                 }
-                // En Favoritos se omite esta acción: el corazón está en el detalle.
-                // En Enciclopedia sigue siendo independiente del clic en la tarjeta.
-                // TODO(API): el contenedor enviará el ID para guardar/quitar.
                 onFavoritoClick?.let { cambiarFavorito ->
                     IconToggleButton(
                         checked = planta.esFavorita,
@@ -93,7 +93,6 @@ fun PlantaEnciclopediaCard(
                 }
             }
 
-            // El listado del contrato no incluye descripción. Mostrarla solo si existe.
             planta.descripcion?.takeIf { it.isNotBlank() }?.let { descripcion ->
                 Spacer(Modifier.height(8.dp))
                 Text(text = descripcion, fontSize = 14.sp, lineHeight = 19.sp)
@@ -137,6 +136,12 @@ private fun ImagenPlanta(planta: PlantaEnciclopediaUiState) {
         val imagen = planta.imagenDecodificada
         val recurso = planta.imagenLocal
         when {
+            planta.imagenUrl != null -> AsyncImage(
+                model = planta.imagenUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
             imagen != null -> Image(
                 bitmap = imagen,
                 contentDescription = null,
@@ -160,10 +165,10 @@ private fun ImagenPlanta(planta: PlantaEnciclopediaUiState) {
 }
 
 /** Vista aislada de la variante compartida sin corazón, con datos ficticios. */
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun PlantaFavoritaCardPreview() {
-    com.yharim.pochota.ui.theme.PochotaTheme(darkTheme = false) {
+    PochotaTheme(darkTheme = false) {
         PlantaEnciclopediaCard(
             planta = PlantaEnciclopediaUiState(
                 id = -1,

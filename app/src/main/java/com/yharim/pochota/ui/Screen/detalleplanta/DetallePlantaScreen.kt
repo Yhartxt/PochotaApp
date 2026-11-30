@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -35,8 +36,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.yharim.pochota.R
-import com.yharim.pochota.ui.components.DestinoPrincipal
+import com.yharim.pochota.core.ui.components.DestinoPrincipal
 import com.yharim.pochota.ui.components.PochotaScaffold
 
 /**
@@ -68,140 +70,144 @@ fun DetallePlantaScreen(
         onFavoritosClick = onFavoritosClick,
         onComunidadClick = onComunidadClick
     ) { innerPadding ->
-        // La ficha puede ser larga: todo el texto se desplaza, las barras permanecen.
-        // Al abrir otro ID se comienza arriba, sin conservar el scroll de otra ficha.
-        key(uiState.plantaId) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-                    .background(Color(0xFFF4F5F3))
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TextButton(onClick = onVolverClick) {
-                    Text("Volver", color = Color(0xFF216E4E))
+        key(uiState.plantaId, uiState.estaCargando) {
+            when {
+                uiState.estaCargando -> Box(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF216E4E))
                 }
-                when {
-                    uiState.estaCargando -> {
-                        Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = Color(0xFF216E4E))
-                        }
-                        Text("Cargando planta…")
-                    }
-                    uiState.mensajeError != null -> {
-                        Text(uiState.mensajeError, color = Color(0xFFB3261E))
-                        if (uiState.plantaId != null) {
-                            TextButton(onClick = onReintentarClick) {
-                                Text("Reintentar", color = Color(0xFF216E4E))
-                            }
-                        }
-                    }
-                    uiState.planta != null -> FichaPlanta(
-                        planta = uiState.planta,
-                        actualizandoFavorito = uiState.actualizandoFavorito,
-                        errorFavorito = uiState.errorFavorito,
-                        onFavoritoClick = onFavoritoClick
-                    )
-                    else -> Text(
-                        "No hay información de esta planta para mostrar.",
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    )
+
+                uiState.mensajeError != null -> Column(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(uiState.mensajeError, color = Color(0xFF216E4E), fontSize = 16.sp)
+                    TextButton(onClick = onReintentarClick) { Text("Reintentar") }
                 }
+
+                uiState.planta != null -> ContenidoFicha(
+                    planta = uiState.planta,
+                    innerPadding = innerPadding,
+                    onVolverClick = onVolverClick,
+                    onFavoritoClick = onFavoritoClick,
+                    actualizandoFavorito = uiState.actualizandoFavorito,
+                    errorFavorito = uiState.errorFavorito
+                )
             }
         }
     }
 }
 
 @Composable
-private fun FichaPlanta(
+private fun ContenidoFicha(
     planta: FichaPlantaUiState,
+    innerPadding: PaddingValues,
+    onVolverClick: () -> Unit,
+    onFavoritoClick: (Int) -> Unit,
     actualizandoFavorito: Boolean,
-    errorFavorito: String?,
-    onFavoritoClick: (Int) -> Unit
+    errorFavorito: String?
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = Color(0xFFFAFAF8),
-        contentColor = Color(0xFF161616),
-        border = BorderStroke(1.dp, Color(0xFFCDCFCA)),
-        shadowElevation = 6.dp
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(
+                top = innerPadding.calculateTopPadding() + 16.dp,
+                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                start = 16.dp,
+                end = 16.dp
+            ),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            ImagenDetalle(planta)
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        planta.nombreComun,
-                        modifier = Modifier.weight(1f),
-                        fontSize = 26.sp,
-                        lineHeight = 30.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    IconToggleButton(
-                        checked = planta.esFavorita,
-                        enabled = !actualizandoFavorito,
-                        onCheckedChange = { onFavoritoClick(planta.id) }
-                    ) {
-                        if (actualizandoFavorito) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = Color(0xFF216E4E),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(R.drawable.icono_favoritos),
-                                contentDescription = if (planta.esFavorita) {
-                                    "Quitar ${planta.nombreComun} de favoritos"
-                                } else {
-                                    "Agregar ${planta.nombreComun} a favoritos"
-                                },
-                                tint = if (planta.esFavorita) Color(0xFF216E4E) else Color(0xFF222222),
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
+            TextButton(onClick = onVolverClick) {
+                Icon(
+                    painter = painterResource(R.drawable.icono_volver),
+                    contentDescription = "Volver",
+                    tint = Color(0xFF216E4E)
+                )
+                Text(" Volver", color = Color(0xFF216E4E), fontWeight = FontWeight.Bold)
+            }
+        }
+
+        ImagenDetalle(planta)
+
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    planta.nombreComun,
+                    fontSize = 28.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconToggleButton(
+                    checked = planta.esFavorita,
+                    onCheckedChange = { onFavoritoClick(planta.id) }
+                ) {
+                    if (actualizandoFavorito) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color(0xFF216E4E),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.icono_favoritos),
+                            contentDescription = if (planta.esFavorita) {
+                                "Quitar ${planta.nombreComun} de favoritos"
+                            } else {
+                                "Agregar ${planta.nombreComun} a favoritos"
+                            },
+                            tint = if (planta.esFavorita) Color(0xFF216E4E) else Color(0xFF222222),
+                            modifier = Modifier.size(30.dp)
+                        )
                     }
                 }
-                Text(
-                    "Nombre científico: ${planta.nombreCientifico}",
-                    fontStyle = FontStyle.Italic,
-                    color = Color(0xFF517C65),
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp
-                )
-                errorFavorito?.let { Text(it, color = Color(0xFFB3261E)) }
             }
-            ApartadoPlanta("Descripción", planta.descripcion)
-            ApartadoPlanta("Hábitat", planta.habitat)
-            ApartadoPlanta("Recomendaciones", planta.recomendaciones)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Categorías", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                if (planta.categorias.isEmpty()) {
-                    Text("Sin categorías asignadas.", color = Color(0xFF555555))
-                } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        planta.categorias.forEach { categoria ->
-                            Surface(
-                                color = Color(0xFF216E4E),
-                                contentColor = Color.White,
-                                shape = RoundedCornerShape(50)
-                            ) {
-                                Text(
-                                    categoria.nombre,
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                )
-                            }
+            Text(
+                "Nombre científico: ${planta.nombreCientifico}",
+                fontStyle = FontStyle.Italic,
+                color = Color(0xFF517C65),
+                fontSize = 16.sp,
+                lineHeight = 22.sp
+            )
+            errorFavorito?.let { Text(it, color = Color(0xFFB3261E)) }
+        }
+
+        ApartadoPlanta("Descripción", planta.descripcion)
+        ApartadoPlanta("Hábitat", planta.habitat)
+        ApartadoPlanta("Recomendaciones", planta.recomendaciones)
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Categorías", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            if (planta.categorias.isEmpty()) {
+                Text("Sin categorías asignadas.", color = Color(0xFF555555))
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    planta.categorias.forEach { categoria ->
+                        Surface(
+                            color = Color(0xFF216E4E),
+                            contentColor = Color.White,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                categoria.nombre,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }
@@ -220,7 +226,6 @@ private fun ApartadoPlanta(titulo: String, contenido: String?) {
             color = Color.White,
             border = BorderStroke(1.dp, Color(0xFFD3D6D0))
         ) {
-            // No se inventa información ni se trunca el texto recibido de la API.
             Text(
                 text = contenido?.takeIf { it.isNotBlank() } ?: "Información no disponible.",
                 color = Color(0xFF216E4E),
@@ -242,6 +247,12 @@ private fun ImagenDetalle(planta: FichaPlantaUiState) {
         val imagen = planta.imagenDecodificada
         val recurso = planta.imagenLocal
         when {
+            planta.imagenUrl != null -> AsyncImage(
+                model = planta.imagenUrl,
+                contentDescription = planta.nombreComun,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
             imagen != null -> Image(
                 bitmap = imagen,
                 contentDescription = planta.nombreComun,

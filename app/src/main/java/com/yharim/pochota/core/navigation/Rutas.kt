@@ -1,13 +1,17 @@
 package com.yharim.pochota.core.navigation
 
-sealed interface Rutas {
-    data object Login : Rutas
-    data object Registro : Rutas
-    data object Inicio : Rutas
-    data object Enciclopedia : Rutas
-    data object Favoritos : Rutas
-    data object Comunidad : Rutas
-    data object Bitacora : Rutas
-    data object Perfil : Rutas
-    data object Notificaciones : Rutas
+object Rutas {
+    const val AUTH = "auth"
+    const val INICIO = "inicio"
+    const val BITACORA = "bitacora"
+    const val ENCICLOPEDIA = "enciclopedia"
+    const val FAVORITOS = "favoritos"
+    const val COMUNIDAD = "comunidad"
+    const val NOTIFICACIONES = "notificaciones"
+    const val PERFIL = "perfil"
+
+    const val ARG_PLANTA_ID = "plantaId"
+    const val DETALLE_PLANTA = "planta/{$ARG_PLANTA_ID}"
+
+    fun detallePlanta(plantaId: Int) = "planta/$plantaId"
 }

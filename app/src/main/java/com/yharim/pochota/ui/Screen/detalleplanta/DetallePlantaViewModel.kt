@@ -4,10 +4,39 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.features.enciclopedia.domain.PlantaRepository
+import com.yharim.pochota.features.favoritos.domain.FavoritosRepository
+import com.yharim.pochota.features.favoritos.domain.PlantaFavorita
+import com.yharim.pochota.ui.Screen.enciclopedia.toFicha
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
-class DetallePlantaViewModel : ViewModel() {
+@HiltViewModel
+class DetallePlantaViewModel @Inject constructor(
+    private val plantaRepository: PlantaRepository,
+    private val favoritosRepository: FavoritosRepository
+) : ViewModel() {
+
     var uiState by mutableStateOf(DetallePlantaUiState())
         private set
+
+    private var trabajoCarga: Job? = null
+    private var idsFavoritos: Set<Int> = emptySet()
+
+    init {
+        viewModelScope.launch { favoritosRepository.cargarSiHaceFalta() }
+        viewModelScope.launch {
+            favoritosRepository.favoritos.collect { lista ->
+                idsFavoritos = lista.map { it.id }.toSet()
+                val ficha = uiState.planta ?: return@collect
+                uiState = uiState.copy(planta = ficha.copy(esFavorita = ficha.id in idsFavoritos))
+            }
+        }
+    }
 
     /** Recibe el ID real tanto desde Enciclopedia como desde Favoritos. */
     fun seleccionarPlanta(plantaId: Int) {
@@ -16,32 +45,66 @@ class DetallePlantaViewModel : ViewModel() {
             return
         }
         if (uiState.plantaId == plantaId) return
-        // Limpiar la ficha anterior para no mostrar otra planta mientras se carga.
         uiState = DetallePlantaUiState(plantaId = plantaId)
-        // TODO(API): iniciar aquí la carga con el Repository, todavía no implementado.
-        // Activar estaCargando SOLO cuando exista una operación real.
+        cargar(plantaId)
+    }
+
+    fun reintentar() {
+        uiState.plantaId?.let { cargar(it) }
     }
 
     fun cerrarDetalle() {
+        trabajoCarga?.cancel()
         uiState = DetallePlantaUiState()
-        // TODO(API): cancelar la solicitud pendiente antes de salir.
     }
 
-    // TODO(API): inyectar Repository y consultar GET /api/v1/plantas/:id (§3.2).
-    // Ejecutar en viewModelScope, cancelar la petición anterior al cambiar de ID
-    // y descartar respuestas que no correspondan al plantaId actual.
-    // Publicar la ficha mapeada, estaCargando=false y mensajeError=null al completar.
-    // En errores, finalizar la carga: 404 -> planta no disponible; 401 -> sesión;
-    // problemas de conexión -> mensaje recuperable y reintento del mismo ID.
-    // El reintento debe volver a consultar aunque el ID no cambie.
-    //
-    // TODO(API): consultar favoritos de la identidad autenticada (§4.1) y coordinar
-    // una única fuente de favoritos para detalle, Enciclopedia y Favoritos.
-    // El evento del corazón enviará POST /api/v1/favoritos { planta_id } o
-    // DELETE /api/v1/favoritos/:planta_id (§4.2–4.3).
-    // Usar actualizandoFavorito para impedir peticiones repetidas y errorFavorito
-    // para informar un fallo sin ocultar la ficha. No cambiar esFavorita hasta
-    // confirmar el resultado; propagar el cambio a ambos listados.
-    //
-    // No se incluyen respuestas ficticias ni guardado local que simule éxito.
+    private fun cargar(plantaId: Int) {
+        trabajoCarga?.cancel()
+        uiState = uiState.copy(estaCargando = true, mensajeError = null)
+
+        trabajoCarga = viewModelScope.launch {
+            val resultado = plantaRepository.obtenerPlanta(plantaId)
+            // Descarta la respuesta si el usuario ya abrió otra planta.
+            if (uiState.plantaId != plantaId) return@launch
+
+            uiState = when (resultado) {
+                is ApiResult.Success -> uiState.copy(
+                    planta = resultado.data.toFicha()
+                        .copy(esFavorita = resultado.data.id in idsFavoritos),
+                    estaCargando = false
+                )
+                is ApiResult.Error -> uiState.copy(
+                    estaCargando = false,
+                    mensajeError = resultado.message
+                )
+                is ApiResult.Loading -> uiState
+            }
+        }
+    }
+
+    fun alternarFavorito(plantaId: Int) {
+        val ficha = uiState.planta ?: return
+        if (ficha.id != plantaId || uiState.actualizandoFavorito) return
+
+        uiState = uiState.copy(actualizandoFavorito = true, errorFavorito = null)
+
+        viewModelScope.launch {
+            val resultado = if (ficha.esFavorita) {
+                favoritosRepository.quitar(plantaId)
+            } else {
+                favoritosRepository.agregar(
+                    PlantaFavorita(
+                        id = ficha.id,
+                        nombreComun = ficha.nombreComun,
+                        nombreCientifico = ficha.nombreCientifico,
+                        imagen = ficha.imagenUrl
+                    )
+                )
+            }
+            uiState = uiState.copy(
+                actualizandoFavorito = false,
+                errorFavorito = (resultado as? ApiResult.Error)?.message
+            )
+        }
+    }
 }
