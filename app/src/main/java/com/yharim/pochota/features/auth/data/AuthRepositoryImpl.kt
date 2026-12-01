@@ -54,17 +54,8 @@ class AuthRepositoryImpl @Inject constructor(
 
         return when (resultado) {
             is ApiResult.Success -> {
-                val datos = resultado.data.data
-                val usuarioId = datos?.usuarioId
-                when {
-                    datos == null ->
-                        ApiResult.Error("Respuesta inválida del servidor.")
-                    usuarioId == null ->
-                        ApiResult.Error("No se pudo obtener el ID del usuario registrado.")
-                    else -> {
-                        ApiResult.Success(datos.toDomain(usuarioId))
-                    }
-                }
+                // Una vez registrado con éxito, iniciamos sesión automáticamente para obtener y guardar el token
+                iniciarSesion(correo, contrasena)
             }
             is ApiResult.Error -> resultado
             is ApiResult.Loading -> ApiResult.Loading
