@@ -1,10 +1,14 @@
 package com.yharim.pochota.core.navigation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -111,10 +115,25 @@ fun AppNavHost() {
 
         composable(Rutas.BITACORA) {
             val viewModel: BitacoraViewModel = viewModel()
+            val context = LocalContext.current
+            val photoPickerLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickVisualMedia()
+            ) { uri ->
+                if (uri != null) {
+                    viewModel.seleccionarImagen(context.contentResolver, uri)
+                }
+            }
+
             BitacoraScreen(
                 uiState = viewModel.uiState,
                 onAnotacionChange = viewModel::actualizarAnotacion,
-                onAgregarImagenesClick = { },
+                onAgregarImagenesClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        )
+                    )
+                },
                 onNotificacionesClick = irNotificaciones,
                 onPerfilClick = irPerfil,
                 onInicioClick = irInicio,
@@ -204,7 +223,7 @@ fun AppNavHost() {
 
             CrearPublicacionRoute(
                 viewModel = viewModel,
-                onPublicarValidado = { viewModel.publicar() },
+                onPublicarValidado = { },
                 onVolverClick = volver,
                 onNotificacionesClick = irNotificaciones,
                 onPerfilClick = irPerfil,

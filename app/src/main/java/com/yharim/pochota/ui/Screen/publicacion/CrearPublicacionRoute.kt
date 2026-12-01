@@ -1,6 +1,10 @@
 package com.yharim.pochota.ui.Screen.publicacion
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Contenedor para la futura navegación real. El ViewModel se conserva en el destino.
@@ -19,14 +23,27 @@ fun CrearPublicacionRoute(
     onEnciclopediaClick: () -> Unit,
     onFavoritosClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.seleccionarImagen(context.contentResolver, uri)
+        }
+    }
+
     CrearPublicacionScreen(
         uiState = viewModel.uiState,
         onContenidoChange = viewModel::actualizarContenido,
-        onAgregarImagenClick = viewModel::imagenNoDisponible,
+        onAgregarImagenClick = {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        },
         onQuitarImagenClick = viewModel::quitarImagen,
         onPublicarClick = {
             if (viewModel.validarPublicacion()) {
-                viewModel.publicar()
+                viewModel.publicar(context.contentResolver)
             }
         },
         onVolverClick = onVolverClick,
@@ -38,4 +55,5 @@ fun CrearPublicacionRoute(
         onFavoritosClick = onFavoritosClick
     )
 }
+
 

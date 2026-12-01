@@ -1,11 +1,15 @@
 package com.yharim.pochota.ui.Screen.publicacion
 
+import android.content.ContentResolver
+import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.core.network.subirImagenACloudinary
 import com.yharim.pochota.features.comunidad.domain.ComunidadRepository
 import com.yharim.pochota.ui.Screen.enredadera.AutorPublicacionUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,6 +43,29 @@ class CrearPublicacionViewModel @Inject constructor(
         )
     }
 
+    fun seleccionarImagen(resolver: ContentResolver, uri: Uri) {
+        if (uiState.estaPublicando) return
+        cargaImagen?.cancel()
+        uiState = uiState.copy(estaPreparandoImagen = true, errorImagen = null)
+        cargaImagen = viewModelScope.launch {
+            try {
+                val miniatura = cargarMiniaturaPublicacion(resolver, uri)
+                uiState = uiState.copy(
+                    imagenUri = uri,
+                    imagenVistaPrevia = miniatura,
+                    imagenLocal = null,
+                    estaPreparandoImagen = false,
+                    errorImagen = null
+                )
+            } catch (e: Exception) {
+                uiState = uiState.copy(
+                    estaPreparandoImagen = false,
+                    errorImagen = "No se pudo preparar la imagen: ${e.localizedMessage}"
+                )
+            }
+        }
+    }
+
     fun imagenNoDisponible() {
         uiState = uiState.copy(
             errorImagen = "Por ahora solo se pueden publicar textos. Las imágenes llegarán pronto."
@@ -58,24 +85,42 @@ class CrearPublicacionViewModel @Inject constructor(
         return error == null
     }
 
-    fun publicar() {
+    fun publicar(resolver: ContentResolver) {
         if (uiState.estaPublicando) return
         if (!validarPublicacion()) return
 
         uiState = uiState.copy(estaPublicando = true, mensajeError = null)
 
         viewModelScope.launch {
+            Log.d("PochotaPublicar", "Iniciando proceso de publicación...")
+            val urlImagen = uiState.imagenUri?.let { uri ->
+                Log.d("PochotaPublicar", "Subiendo URI a Cloudinary: $uri")
+                subirImagenACloudinary(resolver, uri)
+            }
+            Log.d("PochotaPublicar", "URL obtenida de Cloudinary: $urlImagen")
+
+            if (uiState.imagenUri != null && urlImagen == null) {
+                Log.e("PochotaPublicar", "Fallo crítico: imagenUri no era nula pero urlImagen sí.")
+                uiState = uiState.copy(
+                    estaPublicando = false,
+                    mensajeError = "No se pudo subir la imagen a la nube. Inténtalo de nuevo."
+                )
+                return@launch
+            }
+
             val resultado = comunidadRepository.crearPublicacion(
                 contenido = uiState.contenido.trim(),
-                foto = null
+                foto = urlImagen
             )
             uiState = when (resultado) {
-                // Solo tras confirmar: se limpia el borrador y se avisa a la pantalla.
-                is ApiResult.Success ->
+                is ApiResult.Success -> {
+                    Log.d("PochotaPublicar", "Publicación creada con éxito en el backend.")
                     CrearPublicacionUiState(autor = uiState.autor, publicada = true)
-                // En error se conserva el borrador completo.
-                is ApiResult.Error ->
+                }
+                is ApiResult.Error -> {
+                    Log.e("PochotaPublicar", "Error del backend al crear publicación: ${resultado.message}")
                     uiState.copy(estaPublicando = false, mensajeError = resultado.message)
+                }
                 is ApiResult.Loading -> uiState
             }
         }

@@ -1,9 +1,15 @@
 package com.yharim.pochota.ui.Screen.bitacora
 
+import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+
 /** Borrador en memoria del formulario; no es un DTO ni una anotación ya guardada. */
 data class BitacoraUiState(
-    val anotacion: String = ""
+    val anotacion: String = "",
+    val imagenUri: Uri? = null,
+    val imagenVistaPrevia: ImageBitmap? = null
 )
+
 
 // TODO(API): al integrar CU-13 / RF-22, la anotación debe referenciar una planta real.
 // Recibir su identificador desde la navegación o el flujo de selección aprobado.
