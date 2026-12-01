@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.yharim.pochota.R
 import com.yharim.pochota.ui.Screen.enredadera.AutorPublicacionUiState
 import com.yharim.pochota.ui.Screen.enredadera.PublicacionUiState
@@ -70,9 +71,17 @@ internal fun PublicacionCompleta(publicacion: PublicacionUiState) {
                 fontWeight = FontWeight.SemiBold)
             val imagen = publicacion.imagenDecodificada
             val recurso = publicacion.imagenLocal
+            val url = publicacion.imagenUrl
             val modificador = Modifier.widthIn(max = 260.dp).fillMaxWidth()
                 .aspectRatio(1.5f).clip(RoundedCornerShape(12.dp))
-            if (imagen != null) {
+            if (url != null) {
+                AsyncImage(
+                    model = url,
+                    contentDescription = "Fotografía de la publicación",
+                    modifier = modificador,
+                    contentScale = ContentScale.Fit
+                )
+            } else if (imagen != null) {
                 Image(imagen, "Fotografía de la publicación", modificador, contentScale = ContentScale.Fit)
             } else if (recurso != null) {
                 Image(painterResource(recurso), "Fotografía de la publicación",
@@ -133,7 +142,14 @@ private fun AvatarComentario(autor: AutorPublicacionUiState) {
     ) {
         val foto = autor.fotoDecodificada
         val recurso = autor.fotoLocal
+        val url = autor.fotoUrl
         when {
+            url != null -> AsyncImage(
+                model = url,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
             foto != null -> Image(foto, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             recurso != null -> Image(painterResource(recurso), null, Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop)

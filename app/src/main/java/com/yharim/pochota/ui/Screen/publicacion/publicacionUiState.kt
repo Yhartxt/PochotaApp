@@ -16,7 +16,8 @@ data class CrearPublicacionUiState(
     val estaPublicando: Boolean = false,
     val errorContenido: String? = null,
     val errorImagen: String? = null,
-    val mensajeError: String? = null
+    val mensajeError: String? = null,
+    val publicada: Boolean = false
 ) {
     val puedePublicar: Boolean
         get() = contenido.isNotBlank() && !estaPreparandoImagen && !estaPublicando

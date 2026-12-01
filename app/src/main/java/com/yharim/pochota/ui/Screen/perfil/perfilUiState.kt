@@ -10,7 +10,8 @@ data class PerfilUsuarioUiState(
     val nombreUsuario: String,
     val biografia: String = "",
     val fotoDecodificada: ImageBitmap? = null,
-    @param:DrawableRes val fotoLocal: Int? = null
+    @param:DrawableRes val fotoLocal: Int? = null,
+    val fotoUrl: String? = null
 )
 
 data class PerfilUiState(

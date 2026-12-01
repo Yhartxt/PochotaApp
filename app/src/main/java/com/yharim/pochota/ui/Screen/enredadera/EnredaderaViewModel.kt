@@ -1,55 +1,84 @@
-package com.yharim.pochota.ui.Screen.enredadera
+package com.yharim.pochota.features.comunidad.ui.enredadera
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.features.comunidad.domain.ComunidadRepository
+import com.yharim.pochota.features.comunidad.ui.toUi
+import com.yharim.pochota.ui.Screen.enredadera.EnredaderaUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
-class EnredaderaViewModel : ViewModel() {
+@HiltViewModel
+class EnredaderaViewModel @Inject constructor(
+    private val comunidadRepository: ComunidadRepository
+) : ViewModel() {
+
     var uiState by mutableStateOf(EnredaderaUiState())
         private set
 
-    /**
-     * Recibe el listado confirmado y acumulado, conservando el orden del servidor.
-     * No hace llamadas HTTP ni agrega publicaciones de demostración.
-     */
-    fun actualizarPublicacionesConfirmadas(
-        publicaciones: List<PublicacionUiState>,
-        paginaActual: Int,
-        totalPublicaciones: Int
-    ) {
-        uiState = uiState.copy(
-            publicaciones = publicaciones.distinctBy { it.id },
-            paginaActual = paginaActual,
-            totalPublicaciones = totalPublicaciones,
-            estaCargando = false,
-            mensajeError = null
-        )
+    private var trabajoCarga: Job? = null
+
+    init {
+        recargar()
+        // Si se publica o se comenta en otra pantalla, vuelve a la página 1.
+        viewModelScope.launch {
+            comunidadRepository.cambios.collect { recargar() }
+        }
+    }
+
+    fun cargarMas() {
+        val hayMas = uiState.publicaciones.size < uiState.totalPublicaciones
+        if (trabajoCarga?.isActive == true || !hayMas) return
+        trabajoCarga = viewModelScope.launch { pedirPagina(uiState.paginaActual + 1) }
+    }
+
+    /** Si ya hay tarjetas, reintenta la página siguiente; si no, vuelve a empezar. */
+    fun reintentar() {
+        if (uiState.publicaciones.isEmpty()) recargar() else cargarMas()
     }
 
     fun limpiarAlCerrarSesion() {
+        trabajoCarga?.cancel()
         uiState = EnredaderaUiState()
-        // TODO(API): cancelar trabajos activos para ignorar respuestas de la sesión anterior.
     }
 
-    // TODO(API): inyectar Repository y consultar GET /api/v1/publicaciones.
-    // En el muro general NO enviar usuario_id; ese filtro corresponde al perfil.
-    // page empieza en 1, limit=10 por defecto y máximo 30 (contrato §5.1).
-    // Acumular páginas por ID, actualizar registros repetidos y respetar el orden
-    // de fecha descendente del servidor. Al refrescar, reemplazar desde página 1.
-    // Publicar estaCargando y mensajeError durante la operación real.
-    // Si falla cargar más, conservar las tarjetas y reintentar la misma página;
-    // impedir solicitudes duplicadas y no incrementar paginaActual antes del éxito.
-    // 401 se resuelve en el flujo de sesión, sin almacenar JWT en este UiState.
-    //
-    // TODO(API): tras confirmar una nueva publicación en la próxima pantalla,
-    // refrescar la primera página y el total. No simular una creación exitosa aquí.
-    //
-    // Navegación: onCrearPublicacionClick abrirá el formulario que falta construir.
-    // onPublicacionClick(id) abrirá la próxima vista de publicación/comentarios.
-    // El contrato incluye GET /publicaciones/:id/comentarios (§5.5), pero NO
-    // documenta GET /publicaciones/:id: no inventar ese endpoint para el detalle.
-    // Conservar la publicación seleccionada desde el listado al diseñar ese flujo.
-    //
-    // Esta pantalla no incorpora edición, moderación, reacciones ni borrado.
+    private fun recargar() {
+        trabajoCarga?.cancel()
+        trabajoCarga = viewModelScope.launch { pedirPagina(1) }
+    }
+
+    private suspend fun pedirPagina(pagina: Int) {
+        uiState = uiState.copy(estaCargando = true, mensajeError = null)
+
+        val resultado = comunidadRepository.listarPublicaciones(pagina, uiState.limitePagina)
+
+        uiState = when (resultado) {
+            is ApiResult.Success -> {
+                val nuevas = resultado.data.publicaciones.map { it.toUi() }
+                uiState.copy(
+                    publicaciones = if (pagina == 1) {
+                        nuevas
+                    } else {
+                        (uiState.publicaciones + nuevas).distinctBy { it.id }
+                    },
+                    paginaActual = pagina,
+                    totalPublicaciones = resultado.data.total,
+                    estaCargando = false
+                )
+            }
+            is ApiResult.Error -> uiState.copy(
+                estaCargando = false,
+                mensajeError = resultado.message
+            )
+            is ApiResult.Loading -> uiState
+        }
+    }
 }
+
+

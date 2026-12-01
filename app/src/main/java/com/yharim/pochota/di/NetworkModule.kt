@@ -3,8 +3,11 @@ package com.yharim.pochota.di
 import com.yharim.pochota.core.network.ApiConstants
 import com.yharim.pochota.core.network.AuthInterceptor
 import com.yharim.pochota.features.auth.data.AuthApi
+import com.yharim.pochota.features.comunidad.data.ComunidadApi
 import com.yharim.pochota.features.enciclopedia.data.PlantaApi
 import com.yharim.pochota.features.favoritos.data.FavoritosApi
+import com.yharim.pochota.features.notificaciones.data.NotificacionesApi
+import com.yharim.pochota.features.perfil.data.PerfilApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -59,4 +62,19 @@ object NetworkModule {
     @Singleton
     fun provideFavoritosApi(retrofit: Retrofit): FavoritosApi =
         retrofit.create(FavoritosApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideComunidadApi(retrofit: Retrofit): ComunidadApi =
+        retrofit.create(ComunidadApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providePerfilApi(retrofit: Retrofit): PerfilApi =
+        retrofit.create(PerfilApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideNotificacionesApi(retrofit: Retrofit): NotificacionesApi =
+        retrofit.create(NotificacionesApi::class.java)
 }

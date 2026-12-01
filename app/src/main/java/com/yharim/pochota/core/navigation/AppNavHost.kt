@@ -23,16 +23,23 @@ import com.yharim.pochota.ui.Screen.detalleplanta.DetallePlantaScreen
 import com.yharim.pochota.ui.Screen.detalleplanta.DetallePlantaViewModel
 import com.yharim.pochota.ui.Screen.enciclopedia.EnciclopediaScreen
 import com.yharim.pochota.ui.Screen.enciclopedia.EnciclopediaViewModel
+import com.yharim.pochota.features.comunidad.ui.enredadera.EnredaderaViewModel
 import com.yharim.pochota.ui.Screen.enredadera.EnredaderaScreen
-import com.yharim.pochota.ui.Screen.enredadera.EnredaderaViewModel
 import com.yharim.pochota.ui.Screen.favoritos.FavoritosScreen
 import com.yharim.pochota.ui.Screen.favoritos.FavoritosViewModel
 import com.yharim.pochota.ui.Screen.inicio.InicioScreen
 import com.yharim.pochota.ui.Screen.inicio.InicioViewModel
+import com.yharim.pochota.features.notificaciones.ui.NotificacionesRoute
+import com.yharim.pochota.features.notificaciones.ui.NotificacionesViewModel
 import com.yharim.pochota.ui.Screen.notifiaciones.NotificacionesScreen
-import com.yharim.pochota.ui.Screen.notifiaciones.NotificacionesViewModel
 import com.yharim.pochota.ui.Screen.perfil.PerfilRoute
-import com.yharim.pochota.ui.Screen.perfil.PerfilViewModel
+import com.yharim.pochota.features.perfil.ui.PerfilViewModel
+import com.yharim.pochota.ui.Screen.publicacion.CrearPublicacionRoute
+import com.yharim.pochota.ui.Screen.publicacion.CrearPublicacionViewModel
+import com.yharim.pochota.ui.Screen.publicaciones.DetallePublicacionRoute
+import com.yharim.pochota.ui.Screen.publicaciones.DetallePublicacionViewModel
+
+
 
 @Composable
 fun AppNavHost() {
@@ -60,6 +67,19 @@ fun AppNavHost() {
         navController.navigate(Rutas.PERFIL) { launchSingleTop = true }
     }
     val volver: () -> Unit = { navController.popBackStack() }
+    val cerrarSesion: () -> Unit = {
+        sesionViewModel.cerrarSesion {
+            // Borra el estado guardado de las pestañas, para que nadie vea datos del usuario anterior.
+            listOf(
+                Rutas.INICIO, Rutas.BITACORA, Rutas.ENCICLOPEDIA,
+                Rutas.FAVORITOS, Rutas.COMUNIDAD
+            ).forEach { navController.clearBackStack(it) }
+
+            navController.navigate(Rutas.AUTH) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
 
     NavHost(navController = navController, startDestination = destinoInicial) {
 
@@ -138,13 +158,54 @@ fun AppNavHost() {
         }
 
         composable(Rutas.COMUNIDAD) {
-            val viewModel: EnredaderaViewModel = viewModel()
+            val viewModel: EnredaderaViewModel = hiltViewModel()
             EnredaderaScreen(
                 uiState = viewModel.uiState,
-                onPublicacionClick = { },
-                onCrearPublicacionClick = { },
-                onReintentarClick = { },
-                onCargarMasClick = { },
+                onPublicacionClick = { id -> navController.navigate(Rutas.detallePublicacion(id)) },
+                onCrearPublicacionClick = { navController.navigate(Rutas.CREAR_PUBLICACION) },
+                onReintentarClick = viewModel::reintentar,
+                onCargarMasClick = viewModel::cargarMas,
+                onNotificacionesClick = irNotificaciones,
+                onPerfilClick = irPerfil,
+                onInicioClick = irInicio,
+                onBitacoraClick = irBitacora,
+                onEnciclopediaClick = irEnciclopedia,
+                onFavoritosClick = irFavoritos
+            )
+        }
+
+        composable(
+            route = Rutas.DETALLE_PUBLICACION,
+            arguments = listOf(navArgument(Rutas.ARG_PUBLICACION_ID) { type = NavType.IntType })
+        ) { entrada ->
+            val publicacionId = entrada.arguments?.getInt(Rutas.ARG_PUBLICACION_ID) ?: 0
+            val viewModel: DetallePublicacionViewModel = hiltViewModel()
+            LaunchedEffect(publicacionId) { viewModel.abrirPublicacion(publicacionId) }
+
+            DetallePublicacionRoute(
+                viewModel = viewModel,
+                onComentarioValidado = { _, _ -> viewModel.enviarComentario() },
+                onReintentarComentariosClick = viewModel::reintentarComentarios,
+                onVolverClick = volver,
+                onNotificacionesClick = irNotificaciones,
+                onPerfilClick = irPerfil,
+                onInicioClick = irInicio,
+                onBitacoraClick = irBitacora,
+                onEnciclopediaClick = irEnciclopedia,
+                onFavoritosClick = irFavoritos
+            )
+        }
+
+        composable(Rutas.CREAR_PUBLICACION) {
+            val viewModel: CrearPublicacionViewModel = hiltViewModel()
+            LaunchedEffect(viewModel.uiState.publicada) {
+                if (viewModel.uiState.publicada) navController.popBackStack()
+            }
+
+            CrearPublicacionRoute(
+                viewModel = viewModel,
+                onPublicarValidado = { viewModel.publicar() },
+                onVolverClick = volver,
                 onNotificacionesClick = irNotificaciones,
                 onPerfilClick = irPerfil,
                 onInicioClick = irInicio,
@@ -179,12 +240,12 @@ fun AppNavHost() {
         }
 
         composable(Rutas.NOTIFICACIONES) {
-            val viewModel: NotificacionesViewModel = viewModel()
+            val viewModel: NotificacionesViewModel = hiltViewModel()
             NotificacionesScreen(
                 uiState = viewModel.uiState,
                 destinoOrigen = DestinoPrincipal.INICIO,
                 onVolverClick = volver,
-                onReintentarClick = { },
+                onReintentarClick = viewModel::reintentar,
                 onPerfilClick = irPerfil,
                 onInicioClick = irInicio,
                 onBitacoraClick = irBitacora,
@@ -195,11 +256,11 @@ fun AppNavHost() {
         }
 
         composable(Rutas.PERFIL) {
-            val viewModel: PerfilViewModel = viewModel()
+            val viewModel: PerfilViewModel = hiltViewModel()
             PerfilRoute(
                 viewModel = viewModel,
-                onGuardarBiografiaValidada = { },
-                onReintentarClick = { },
+                onReintentarClick = viewModel::cargarPerfil,
+                onCerrarSesionClick = cerrarSesion,
                 onVolverClick = volver
             )
         }

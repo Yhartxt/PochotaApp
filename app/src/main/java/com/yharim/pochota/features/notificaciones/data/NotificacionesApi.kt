@@ -1,3 +1,12 @@
 package com.yharim.pochota.features.notificaciones.data
 
-interface NotificacionesApi
+import com.yharim.pochota.core.network.ApiResponseDto
+import com.yharim.pochota.features.notificaciones.data.dto.NotificacionDto
+import retrofit2.http.GET
+import retrofit2.http.Path
+
+interface NotificacionesApi {
+
+    @GET("usuarios/{id}/notificaciones")
+    suspend fun listar(@Path("id") usuarioId: Int): ApiResponseDto<List<NotificacionDto>>
+}

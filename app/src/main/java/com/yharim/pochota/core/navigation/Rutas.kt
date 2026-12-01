@@ -13,5 +13,11 @@ object Rutas {
     const val ARG_PLANTA_ID = "plantaId"
     const val DETALLE_PLANTA = "planta/{$ARG_PLANTA_ID}"
 
+    const val ARG_PUBLICACION_ID = "publicacionId"
+    const val DETALLE_PUBLICACION = "publicacion/{$ARG_PUBLICACION_ID}"
+    const val CREAR_PUBLICACION = "crear-publicacion"
+
     fun detallePlanta(plantaId: Int) = "planta/$plantaId"
+    fun detallePublicacion(publicacionId: Int) = "publicacion/$publicacionId"
+
 }

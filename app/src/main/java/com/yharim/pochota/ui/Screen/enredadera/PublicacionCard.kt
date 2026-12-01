@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.yharim.pochota.R
 
 /** La tarjeta completa abre la publicación. No realiza navegación ni peticiones. */
@@ -139,7 +140,14 @@ private fun AvatarAutor(autor: AutorPublicacionUiState) {
     ) {
         val foto = autor.fotoDecodificada
         val recurso = autor.fotoLocal
+        val url = autor.fotoUrl
         when {
+            url != null -> AsyncImage(
+                model = url,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
             foto != null -> Image(
                 bitmap = foto,
                 contentDescription = null,

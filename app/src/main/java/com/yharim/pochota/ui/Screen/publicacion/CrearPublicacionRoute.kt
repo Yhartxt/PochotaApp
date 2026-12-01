@@ -1,10 +1,6 @@
 package com.yharim.pochota.ui.Screen.publicacion
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
 /**
  * Contenedor para la futura navegación real. El ViewModel se conserva en el destino.
@@ -23,22 +19,14 @@ fun CrearPublicacionRoute(
     onEnciclopediaClick: () -> Unit,
     onFavoritosClick: () -> Unit
 ) {
-    // Solo se entrega el resolver de la aplicación, nunca una Activity al ViewModel.
-    val resolver = LocalContext.current.applicationContext.contentResolver
-    val selectorImagen = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.seleccionarImagen(uri, resolver)
-    }
     CrearPublicacionScreen(
         uiState = viewModel.uiState,
         onContenidoChange = viewModel::actualizarContenido,
-        onAgregarImagenClick = {
-            selectorImagen.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-        },
+        onAgregarImagenClick = viewModel::imagenNoDisponible,
         onQuitarImagenClick = viewModel::quitarImagen,
         onPublicarClick = {
             if (viewModel.validarPublicacion()) {
-                // TODO(API): conectar aquí el envío real. Este callback no confirma éxito.
-                onPublicarValidado(viewModel.uiState)
+                viewModel.publicar()
             }
         },
         onVolverClick = onVolverClick,
@@ -50,3 +38,4 @@ fun CrearPublicacionRoute(
         onFavoritosClick = onFavoritosClick
     )
 }
+

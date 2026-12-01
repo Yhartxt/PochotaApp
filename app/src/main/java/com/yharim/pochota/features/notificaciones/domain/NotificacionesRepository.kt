@@ -1,3 +1,7 @@
 package com.yharim.pochota.features.notificaciones.domain
 
-interface NotificacionesRepository
+import com.yharim.pochota.core.network.ApiResult
+
+interface NotificacionesRepository {
+    suspend fun listar(): ApiResult<List<Notificacion>>
+}

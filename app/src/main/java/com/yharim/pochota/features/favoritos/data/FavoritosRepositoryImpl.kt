@@ -2,6 +2,7 @@ package com.yharim.pochota.features.favoritos.data
 
 import com.yharim.pochota.core.network.ApiResult
 import com.yharim.pochota.core.network.safeApiCall
+import com.yharim.pochota.core.session.LimpiableAlCerrarSesion
 import com.yharim.pochota.core.storage.TokenStore
 import com.yharim.pochota.features.favoritos.data.dto.FavoritoRequestDto
 import com.yharim.pochota.features.favoritos.data.mapper.toDomain
@@ -21,7 +22,9 @@ import kotlinx.coroutines.sync.withLock
 class FavoritosRepositoryImpl @Inject constructor(
     private val api: FavoritosApi,
     private val tokenStore: TokenStore
-) : FavoritosRepository {
+) : FavoritosRepository, LimpiableAlCerrarSesion {
+
+    override fun limpiarAlCerrarSesion() = limpiar()
 
     private val _favoritos = MutableStateFlow<List<PlantaFavorita>>(emptyList())
     override val favoritos: StateFlow<List<PlantaFavorita>> = _favoritos.asStateFlow()

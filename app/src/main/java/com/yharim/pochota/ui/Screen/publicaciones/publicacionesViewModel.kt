@@ -4,21 +4,53 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.features.comunidad.domain.ComunidadRepository
+import com.yharim.pochota.features.comunidad.ui.toUi
 import com.yharim.pochota.ui.Screen.enredadera.PublicacionUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
-class DetallePublicacionViewModel : ViewModel() {
+@HiltViewModel
+class DetallePublicacionViewModel @Inject constructor(
+    private val comunidadRepository: ComunidadRepository
+) : ViewModel() {
+
     var uiState by mutableStateOf(DetallePublicacionUiState())
         private set
 
+    private var trabajoComentarios: Job? = null
+    private var trabajoEnvio: Job? = null
+
+    /** La API no tiene GET /publicaciones/{id}: se toma la publicación ya cargada en el muro. */
+    fun abrirPublicacion(publicacionId: Int) {
+        if (uiState.publicacion?.id == publicacionId) return
+        val publicacion = comunidadRepository.buscarPublicacion(publicacionId)
+        if (publicacion == null) {
+            uiState = DetallePublicacionUiState(
+                errorCargaComentarios = "Esta publicación ya no está disponible. Vuelve al muro."
+            )
+            return
+        }
+        seleccionarPublicacion(publicacion.toUi())
+    }
+
     fun seleccionarPublicacion(publicacion: PublicacionUiState) {
-        uiState = if (uiState.publicacion?.id == publicacion.id) {
-            uiState.copy(publicacion = publicacion)
-        } else {
+        val esOtra = uiState.publicacion?.id != publicacion.id
+        uiState = if (esOtra) {
             // No mezclar comentarios ni borradores entre publicaciones distintas.
             DetallePublicacionUiState(publicacion = publicacion)
+        } else {
+            uiState.copy(publicacion = publicacion)
         }
-        // TODO(API): cargar los comentarios del ID seleccionado, sin repetir cargas
-        // por recomposición. Cancelar la carga anterior al cambiar de publicación.
+        if (esOtra) cargarComentarios(publicacion.id)
+    }
+
+    fun reintentarComentarios() {
+        uiState.publicacion?.let { cargarComentarios(it.id) }
     }
 
     fun actualizarComentario(texto: String) {
@@ -40,37 +72,61 @@ class DetallePublicacionViewModel : ViewModel() {
         return error == null
     }
 
-    fun actualizarComentariosConfirmados(
-        publicacionId: Int,
-        comentarios: List<ComentarioUiState>
-    ) {
-        // Descartar respuestas de una publicación que ya no está abierta.
-        if (uiState.publicacion?.id != publicacionId) return
-        uiState = uiState.copy(
-            comentarios = comentarios.filter { it.publicacionId == publicacionId }.distinctBy { it.id },
-            estanCargandoComentarios = false,
-            errorCargaComentarios = null
-        )
+    fun enviarComentario() {
+        val publicacion = uiState.publicacion ?: return
+        if (uiState.estaEnviandoComentario) return
+
+        val texto = uiState.comentario.trim()
+        uiState = uiState.copy(estaEnviandoComentario = true, errorEnvio = null)
+
+        trabajoEnvio = viewModelScope.launch {
+            val resultado = comunidadRepository.crearComentario(publicacion.id, texto)
+            if (uiState.publicacion?.id != publicacion.id) return@launch
+
+            when (resultado) {
+                is ApiResult.Success -> {
+                    // Solo tras confirmar: limpia el campo y recarga los comentarios.
+                    uiState = uiState.copy(comentario = "", estaEnviandoComentario = false)
+                    cargarComentarios(publicacion.id)
+                }
+                is ApiResult.Error -> {
+                    // El borrador se conserva para que no se pierda lo escrito.
+                    uiState = uiState.copy(
+                        estaEnviandoComentario = false,
+                        errorEnvio = resultado.message
+                    )
+                }
+                is ApiResult.Loading -> {}
+            }
+        }
+    }
+
+    private fun cargarComentarios(publicacionId: Int) {
+        trabajoComentarios?.cancel()
+        uiState = uiState.copy(estanCargandoComentarios = true, errorCargaComentarios = null)
+
+        trabajoComentarios = viewModelScope.launch {
+            val resultado = comunidadRepository.listarComentarios(publicacionId)
+            if (uiState.publicacion?.id != publicacionId) return@launch
+
+            uiState = when (resultado) {
+                is ApiResult.Success -> uiState.copy(
+                    comentarios = resultado.data.map { it.toUi() },
+                    estanCargandoComentarios = false
+                )
+                is ApiResult.Error -> uiState.copy(
+                    estanCargandoComentarios = false,
+                    errorCargaComentarios = resultado.message
+                )
+                is ApiResult.Loading -> uiState
+            }
+        }
     }
 
     fun limpiarAlCerrarSesion() {
+        trabajoComentarios?.cancel()
+        trabajoEnvio?.cancel()
         uiState = DetallePublicacionUiState()
-        // TODO(API): cancelar cargas y envíos antes de limpiar la sesión.
     }
-
-    // TODO(API): inyectar Repository. GET /publicaciones/:id/comentarios (§5.5)
-    // controla estanCargandoComentarios y errorCargaComentarios. Una lista vacía
-    // es válida. Un error no debe borrar los comentarios ya cargados.
-    //
-    // TODO(API): tras validarComentario(), enviar POST /publicaciones/:id/comentarios
-    // { comentario: uiState.comentario }. Capturar ID y texto antes de enviar.
-    // Activar estaEnviandoComentario durante la petición para impedir duplicados.
-    // SOLO tras 201: limpiar el campo, recargar comentarios y actualizar el contador
-    // en Enredadera. La respuesta POST trae usuario_id, no el objeto usuario del GET.
-    // No crear un comentario local como si ya hubiese sido confirmado.
-    // Ante error preservar el borrador, finalizar carga y mostrar errorEnvio.
-    // 400: validación; 401: sesión; 404: publicación ya no disponible.
-    // Descartar respuestas de una sesión/publicación anterior.
-    //
-    // Las notificaciones las genera el backend; esta vista no crea ni envía push.
 }
+

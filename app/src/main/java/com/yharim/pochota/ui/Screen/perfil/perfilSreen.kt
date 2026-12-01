@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.yharim.pochota.R
 
 /** Perfil propio: nombre/foto informativos, únicamente biografía editable. */
@@ -49,6 +51,7 @@ fun PerfilScreen(
     onBiografiaChange: (String) -> Unit,
     onGuardarClick: () -> Unit,
     onReintentarClick: () -> Unit,
+    onCerrarSesionClick: () -> Unit,
     onVolverClick: () -> Unit
 ) {
     Scaffold(
@@ -145,6 +148,15 @@ fun PerfilScreen(
             } else if (!uiState.estaCargando && uiState.errorCarga == null) {
                 Text("No hay información de tu perfil para mostrar.", color = Color(0xFF777777))
             }
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(
+                onClick = onCerrarSesionClick,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB3261E))
+            ) {
+                Text("Cerrar sesión", fontSize = 17.sp)
+            }
         }
     }
 }
@@ -162,7 +174,14 @@ private fun IdentidadPerfil(perfil: PerfilUsuarioUiState) {
         ) {
             val foto = perfil.fotoDecodificada
             val recurso = perfil.fotoLocal
+            val url = perfil.fotoUrl
             when {
+                url != null -> AsyncImage(
+                    model = url,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
                 foto != null -> Image(foto, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 recurso != null -> Image(painterResource(recurso), null, Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop)

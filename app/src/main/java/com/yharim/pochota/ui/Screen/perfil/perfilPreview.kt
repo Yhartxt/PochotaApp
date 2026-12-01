@@ -73,6 +73,7 @@ internal fun VistaPreviaPerfil(
                 }
             },
             onReintentarClick = {},
+            onCerrarSesionClick = {},
             onVolverClick = onVolverClick
         )
     }

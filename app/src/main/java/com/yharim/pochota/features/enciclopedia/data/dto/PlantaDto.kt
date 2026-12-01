@@ -1,6 +1,7 @@
 package com.yharim.pochota.features.enciclopedia.data.dto
 
 import com.google.gson.annotations.SerializedName
+import com.yharim.pochota.core.network.PaginacionDto
 
 data class CategoriaDto(
     @SerializedName("id") val id: Int?,
@@ -25,12 +26,6 @@ data class PlantaDetalleDto(
     @SerializedName("descripcion") val descripcion: String?,
     @SerializedName("recomendaciones") val recomendaciones: String?,
     @SerializedName("categorias") val categorias: List<CategoriaDto>?
-)
-
-data class PaginacionDto(
-    @SerializedName("page") val page: Int?,
-    @SerializedName("limit") val limit: Int?,
-    @SerializedName("total") val total: Int?
 )
 
 /** El listado trae "pagination" junto a "data", por eso no usa ApiResponseDto. */

@@ -17,7 +17,8 @@ data class AutorPublicacionUiState(
     val id: Int,
     val nombreUsuario: String,
     val fotoDecodificada: ImageBitmap? = null,
-    @param:DrawableRes val fotoLocal: Int? = null
+    @param:DrawableRes val fotoLocal: Int? = null,
+    val fotoUrl: String? = null
 )
 
 /** Presentación del listado, separada de los futuros DTO. */
@@ -29,7 +30,8 @@ data class PublicacionUiState(
     val titulo: String? = null,
     val imagenDecodificada: ImageBitmap? = null,
     @param:DrawableRes val imagenLocal: Int? = null,
-    val totalComentarios: Int = 0
+    val totalComentarios: Int = 0,
+    val imagenUrl: String? = null
 )
 
 // TODO(API): GET /api/v1/publicaciones, contrato §5.1 / CU-10.
