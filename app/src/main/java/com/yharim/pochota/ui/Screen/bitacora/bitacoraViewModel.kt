@@ -15,15 +15,24 @@ class BitacoraViewModel : ViewModel() {
         private set
 
     fun actualizarAnotacion(texto: String) {
-        uiState = uiState.copy(anotacion = texto)
+        uiState = uiState.copy(anotacion = texto, mensajeError = null)
     }
 
     fun seleccionarImagen(resolver: ContentResolver, uri: Uri) {
+        uiState = uiState.copy(estaPreparandoImagen = true, mensajeError = null)
         viewModelScope.launch {
             try {
                 val miniatura = cargarMiniaturaPublicacion(resolver, uri)
-                uiState = uiState.copy(imagenUri = uri, imagenVistaPrevia = miniatura)
-            } catch (_: Exception) {
+                uiState = uiState.copy(
+                    imagenUri = uri,
+                    imagenVistaPrevia = miniatura,
+                    estaPreparandoImagen = false
+                )
+            } catch (e: Exception) {
+                uiState = uiState.copy(
+                    estaPreparandoImagen = false,
+                    mensajeError = "No se pudo cargar la imagen seleccionada."
+                )
             }
         }
     }

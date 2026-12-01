@@ -15,7 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -131,13 +138,48 @@ fun BitacoraScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                // TODO(INTEGRACION): el contenedor abrirá el selector de imágenes y pasará
-                // la selección al ViewModel. El botón solo emite el evento.
-                // TODO(API): subir los archivos mediante el Repository cuando esté
-                // confirmado el contrato de imágenes de bitácora; no enviar un URI local
-                // como si fuera una URL remota ni simular una subida exitosa.
+                val imagen = uiState.imagenVistaPrevia
+                if (imagen != null) {
+                    Image(
+                        bitmap = imagen,
+                        contentDescription = "Imagen adjunta",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(
+                        onClick = {},
+                        enabled = !uiState.estaGuardando
+                    ) {
+                        Text("Quitar imagen", color = VerdeBitacora)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                if (uiState.estaPreparandoImagen) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = VerdeBitacora)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Preparando imagen...", color = Color(0xFF555555))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                uiState.mensajeError?.let {
+                    Text(it, color = Color(0xFFB3261E), fontSize = 14.sp)
+                    Spacer(Modifier.height(8.dp))
+                }
+
                 Button(
                     onClick = onAgregarImagenesClick,
+                    enabled = !uiState.estaPreparandoImagen && !uiState.estaGuardando,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, VerdeBitacora),
@@ -152,7 +194,7 @@ fun BitacoraScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("Agregar imágenes", fontSize = 16.sp)
+                    Text(if (imagen != null) "Cambiar imagen" else "Agregar imágenes", fontSize = 16.sp)
                 }
             }
         }

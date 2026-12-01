@@ -7,7 +7,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 data class BitacoraUiState(
     val anotacion: String = "",
     val imagenUri: Uri? = null,
-    val imagenVistaPrevia: ImageBitmap? = null
+    val imagenVistaPrevia: ImageBitmap? = null,
+    val estaPreparandoImagen: Boolean = false,
+    val estaGuardando: Boolean = false,
+    val mensajeError: String? = null,
+    val guardadoExitoso: Boolean = false
 )
 
 
