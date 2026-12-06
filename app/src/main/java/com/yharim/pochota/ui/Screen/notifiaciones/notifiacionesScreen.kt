@@ -131,9 +131,7 @@ private fun NotificacionCard(notificacion: NotificacionUiState) {
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    // Si solo llega mensaje, este ya identifica al autor: evitar repetirlo.
-                    text = if (!notificacion.textoComentario.isNullOrBlank() &&
-                        notificacion.autorComentario.isNotBlank()) {
+                    text = if (notificacion.autorComentario.isNotBlank()) {
                         "${notificacion.autorComentario} comentó"
                     } else {
                         "Nuevo comentario"

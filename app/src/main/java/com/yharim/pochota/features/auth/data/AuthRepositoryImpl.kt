@@ -8,11 +8,13 @@ import com.yharim.pochota.features.auth.data.dto.RegistroRequestDto
 import com.yharim.pochota.features.auth.data.mapper.toDomain
 import com.yharim.pochota.features.auth.domain.AuthRepository
 import com.yharim.pochota.features.auth.domain.Usuario
+import com.yharim.pochota.features.notificaciones.domain.NotificacionesRepository
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
     private val api: AuthApi,
-    private val tokenStore: TokenStore
+    private val tokenStore: TokenStore,
+    private val notificacionesRepository: NotificacionesRepository
 ) : AuthRepository {
 
     override suspend fun iniciarSesion(
@@ -33,6 +35,7 @@ class AuthRepositoryImpl @Inject constructor(
                         ApiResult.Error("Esta cuenta no tiene perfil de la app móvil.")
                     else -> {
                         tokenStore.guardarSesion(token, usuarioId)
+                        notificacionesRepository.registrarFcmTokenActual()
                         ApiResult.Success(datos.toDomain(usuarioId))
                     }
                 }

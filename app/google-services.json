@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "924447837439",
+    "project_id": "pochota-770e6",
+    "storage_bucket": "pochota-770e6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:924447837439:android:a9dc4ee1bfea3e48a690ca",
+        "android_client_info": {
+          "package_name": "com.yharim.pochota"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBH01IcKqbcMig2agWUncuO7iUUedpHa1Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

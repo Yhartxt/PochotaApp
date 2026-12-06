@@ -93,20 +93,24 @@ class CrearPublicacionViewModel @Inject constructor(
 
         viewModelScope.launch {
             Log.d("PochotaPublicar", "Iniciando proceso de publicación...")
-            val urlImagen = uiState.imagenUri?.let { uri ->
+            val resultadoSubida = uiState.imagenUri?.let { uri ->
                 Log.d("PochotaPublicar", "Subiendo URI a Cloudinary: $uri")
                 subirImagenACloudinary(resolver, uri)
             }
-            Log.d("PochotaPublicar", "URL obtenida de Cloudinary: $urlImagen")
 
-            if (uiState.imagenUri != null && urlImagen == null) {
-                Log.e("PochotaPublicar", "Fallo crítico: imagenUri no era nula pero urlImagen sí.")
+            if (uiState.imagenUri != null && (resultadoSubida == null || resultadoSubida.isFailure)) {
+                val detalleError = resultadoSubida?.exceptionOrNull()?.message
+                    ?: "No se pudo procesar la imagen. Inténtalo de nuevo."
+                Log.e("PochotaPublicar", "Fallo al subir imagen: $detalleError")
                 uiState = uiState.copy(
                     estaPublicando = false,
-                    mensajeError = "No se pudo subir la imagen a la nube. Inténtalo de nuevo."
+                    mensajeError = detalleError
                 )
                 return@launch
             }
+
+            val urlImagen = resultadoSubida?.getOrNull()
+            Log.d("PochotaPublicar", "URL obtenida de Cloudinary: $urlImagen")
 
             val resultado = comunidadRepository.crearPublicacion(
                 contenido = uiState.contenido.trim(),
