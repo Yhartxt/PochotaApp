@@ -83,4 +83,7 @@ dependencies {
     // Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging-ktx")
+
+    // Biometría (Huella digital / Hardware)
+    implementation("androidx.biometric:biometric:1.1.0")
 }
