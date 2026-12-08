@@ -39,6 +39,9 @@ class TokenStore @Inject constructor(
     }
 
     suspend fun limpiar() {
-        dataStore.edit { it.clear() }
+        dataStore.edit {
+            it.remove(tokenKey)
+            it.remove(usuarioIdKey)
+        }
     }
 }
