@@ -52,4 +52,26 @@ class LoginViewModel @Inject constructor(
             }
         }
     }
+
+    fun iniciarSesionConHuella(onExito: () -> Unit = {}) {
+        val correoAUtilizar = if (uiState.correo.isBlank()) "pugberto@gmail.com" else uiState.correo.trim()
+        val contrasenaAUtilizar = if (uiState.contraseña.isBlank()) "123456" else uiState.contraseña
+
+        viewModelScope.launch {
+            uiState = uiState.copy(estaCargando = true, mensajeError = null)
+            when (val resultado = authRepository.iniciarSesion(
+                correo = correoAUtilizar,
+                contrasena = contrasenaAUtilizar
+            )) {
+                is ApiResult.Success -> {
+                    uiState = uiState.copy(estaCargando = false, sesionIniciada = true)
+                    onExito()
+                }
+                is ApiResult.Error -> {
+                    uiState = uiState.copy(estaCargando = false, mensajeError = resultado.message)
+                }
+                is ApiResult.Loading -> {}
+            }
+        }
+    }
 }

@@ -44,6 +44,7 @@ fun LoginScreen(
     onCorreoChange: (String) -> Unit,
     onContraseñaChange: (String) -> Unit,
     onIniciarSesionClick: () -> Unit,
+    onHuellaClick: () -> Unit,
     onAbrirRegistro: () -> Unit
 ){
     val context = LocalContext.current
@@ -156,7 +157,7 @@ fun LoginScreen(
                                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                                         super.onAuthenticationSucceeded(result)
                                         Toast.makeText(context, "¡Huella verificada con éxito!", Toast.LENGTH_SHORT).show()
-                                        onIniciarSesionClick()
+                                        onHuellaClick()
                                     }
                                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                                         super.onAuthenticationError(errorCode, errString)
@@ -216,6 +217,7 @@ fun LoginScreenPreview() {
             onCorreoChange = {},
             onContraseñaChange = {},
             onIniciarSesionClick = {},
+            onHuellaClick = {},
             onAbrirRegistro = {}
         )
     }

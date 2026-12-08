@@ -14,7 +14,7 @@ import com.yharim.pochota.ui.Screen.login.LoginViewModel
 import com.yharim.pochota.ui.Screen.registro.RegistroViewModel
 import com.yharim.pochota.ui.Screen.registro.registroSreen
 
-/** Navegación entre login y registro, y conexión de cada formulario con su ViewModel. */
+/** Navegación entre login y registro, y conexión de cada formulario con su ViewModel. perfecto */
 @Composable
 fun AuthNavigation(
     loginViewModel: LoginViewModel,
@@ -61,6 +61,7 @@ fun AuthNavigation(
             onCorreoChange = loginViewModel::actualizarCorreo,
             onContraseñaChange = loginViewModel::actualizarContrasena,
             onIniciarSesionClick = loginViewModel::iniciarSesion,
+            onHuellaClick = loginViewModel::iniciarSesionConHuella,
             onAbrirRegistro = { mostrarRegistro = true }
         )
     }
