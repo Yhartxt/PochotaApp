@@ -16,14 +16,25 @@ class TokenStore @Inject constructor(
 ) {
     private val tokenKey = stringPreferencesKey("jwt_token")
     private val usuarioIdKey = intPreferencesKey("usuario_id")
+    private val correoKey = stringPreferencesKey("saved_correo")
+    private val contrasenaKey = stringPreferencesKey("saved_contrasena")
 
     val token: Flow<String?> = dataStore.data.map { it[tokenKey] }
     val usuarioId: Flow<Int?> = dataStore.data.map { it[usuarioIdKey] }
+    val correoGuardado: Flow<String?> = dataStore.data.map { it[correoKey] }
+    val contrasenaGuardada: Flow<String?> = dataStore.data.map { it[contrasenaKey] }
 
     suspend fun guardarSesion(token: String, usuarioId: Int) {
         dataStore.edit {
             it[tokenKey] = token
             it[usuarioIdKey] = usuarioId
+        }
+    }
+
+    suspend fun guardarCredenciales(correo: String, contrasena: String) {
+        dataStore.edit {
+            it[correoKey] = correo
+            it[contrasenaKey] = contrasena
         }
     }
 

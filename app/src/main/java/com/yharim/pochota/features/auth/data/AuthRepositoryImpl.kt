@@ -35,6 +35,7 @@ class AuthRepositoryImpl @Inject constructor(
                         ApiResult.Error("Esta cuenta no tiene perfil de la app móvil.")
                     else -> {
                         tokenStore.guardarSesion(token, usuarioId)
+                        tokenStore.guardarCredenciales(correo, contrasena)
                         notificacionesRepository.registrarFcmTokenActual()
                         ApiResult.Success(datos.toDomain(usuarioId))
                     }

@@ -6,14 +6,17 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yharim.pochota.core.network.ApiResult
+import com.yharim.pochota.core.storage.TokenStore
 import com.yharim.pochota.features.auth.domain.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val tokenStore: TokenStore
 ) : ViewModel() {
 
     var uiState by mutableStateOf(LoginUiState())
@@ -54,13 +57,28 @@ class LoginViewModel @Inject constructor(
     }
 
     fun iniciarSesionConHuella(onExito: () -> Unit = {}) {
-        val correoAUtilizar = if (uiState.correo.isBlank()) "pugberto@gmail.com" else uiState.correo.trim()
-        val contrasenaAUtilizar = if (uiState.contraseña.isBlank()) "123456" else uiState.contraseña
-
         viewModelScope.launch {
+            val correoGuardado = tokenStore.correoGuardado.first()
+            val contrasenaGuardada = tokenStore.contrasenaGuardada.first()
+
+            val correoAUtilizar = uiState.correo.takeIf { it.isNotBlank() }
+                ?: correoGuardado
+                ?: ""
+            val contrasenaAUtilizar = uiState.contraseña.takeIf { it.isNotBlank() }
+                ?: contrasenaGuardada
+                ?: ""
+
+            if (correoAUtilizar.isBlank() || contrasenaAUtilizar.isBlank()) {
+                uiState = uiState.copy(
+                    estaCargando = false,
+                    mensajeError = "Inicia sesión con correo y contraseña al menos una vez antes de usar la huella."
+                )
+                return@launch
+            }
+
             uiState = uiState.copy(estaCargando = true, mensajeError = null)
             when (val resultado = authRepository.iniciarSesion(
-                correo = correoAUtilizar,
+                correo = correoAUtilizar.trim(),
                 contrasena = contrasenaAUtilizar
             )) {
                 is ApiResult.Success -> {
